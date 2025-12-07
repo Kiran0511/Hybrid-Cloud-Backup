@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Hybrid Cloud Backup</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <i data-lucide="shield-check" class="h-8 w-8 text-blue-600 mr-3"></i>
+                        <h1 class="text-xl font-bold text-gray-900">Admin Dashboard</h1>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="/dashboard" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+                        User Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div class="bg-white overflow-hidden shadow rounded-lg">
+                <div class="p-5">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <i data-lucide="files" class="h-8 w-8 text-blue-600"></i>
+                        </div>
+                        <div class="ml-5 w-0 flex-1">
+                            <dl>
+                                <dt class="text-sm font-medium text-gray-500 truncate">Total Files</dt>
+                                <dd id="totalFiles" class="text-lg font-medium text-gray-900">-</dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white overflow-hidden shadow rounded-lg">
+                <div class="p-5">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <i data-lucide="hard-drive" class="h-8 w-8 text-green-600"></i>
+                        </div>
+                        <div class="ml-5 w-0 flex-1">
+                            <dl>
+                                <dt class="text-sm font-medium text-gray-500 truncate">Storage Used</dt>
+                                <dd id="storageUsed" class="text-lg font-medium text-gray-900">-</dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white overflow-hidden shadow rounded-lg">
+                <div class="p-5">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <i data-lucide="cloud" class="h-8 w-8 text-purple-600"></i>
+                        </div>
+                        <div class="ml-5 w-0 flex-1">
+                            <dl>
+                                <dt class="text-sm font-medium text-gray-500 truncate">S3 Backed Up</dt>
+                                <dd id="s3BackedUp" class="text-lg font-medium text-gray-900">-</dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white overflow-hidden shadow rounded-lg">
+                <div class="p-5">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <i data-lucide="activity" class="h-8 w-8 text-red-600"></i>
+                        </div>
+                        <div class="ml-5 w-0 flex-1">
+                            <dl>
+                                <dt class="text-sm font-medium text-gray-500 truncate">System Status</dt>
+                                <dd id="systemStatus" class="text-lg font-medium text-gray-900">-</dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Health -->
+        <div class="grid grid-cols-1 gap-6 mb-6">
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-4 py-5 sm:p-6">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">System Health</h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium text-gray-500">Confidential Module</span>
+                            <span id="confidentialStatus" class="flex items-center">
+                                <i data-lucide="loader" class="h-4 w-4 animate-spin mr-2"></i>
+                                Checking...
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium text-gray-500">S3 Connection</span>
+                            <span id="s3Status" class="flex items-center">
+                                <i data-lucide="loader" class="h-4 w-4 animate-spin mr-2"></i>
+                                Checking...
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium text-gray-500">Supabase Connection</span>
+                            <span id="supabaseStatus" class="flex items-center">
+                                <i data-lucide="loader" class="h-4 w-4 animate-spin mr-2"></i>
+                                Checking...
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium text-gray-500">Nextcloud Connection</span>
+                            <span id="nextcloudStatus" class="flex items-center">
+                                <i data-lucide="loader" class="h-4 w-4 animate-spin mr-2"></i>
+                                Checking...
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Files -->
+        <div class="bg-white shadow rounded-lg">
+            <div class="px-4 py-5 sm:p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-medium text-gray-900">Recent Files</h3>
+                    <button id="refreshData" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium flex items-center">
+                        <i data-lucide="refresh-cw" class="h-4 w-4 mr-2"></i>
+                        Refresh
+                    </button>
+                </div>
+                
+                <div class="overflow-hidden shadow ring-1 ring-black ring-opacity-5 md:rounded-lg">
+                    <table class="min-w-full divide-y divide-gray-300">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">File Name</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Size</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Upload Date</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">S3 Status</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cloud Status</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentFilesBody" class="bg-white divide-y divide-gray-200">
+                            <!-- Recent files will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // API Base URL
+        const API_BASE = 'http://localhost:3000';
+
+        // Global variables
+        let isLoading = false;
+
+        // Load dashboard data
+        async function loadDashboardData() {
+            if (isLoading) {
+                console.log('Data loading already in progress, skipping...');
+                return;
+            }
+            
+            isLoading = true;
+            
+            try {
+                console.log('Loading dashboard data...');
+                
+                // Load health data with timeout
+                const healthResponse = await Promise.race([
+                    fetch(`${API_BASE}/health`),
+                    new Promise((_, reject) => setTimeout(() => reject(new Error('Health check timeout')), 10000))
+                ]);
+                
+                if (healthResponse.ok) {
+                    const healthData = await healthResponse.json();
+                    updateHealthStatus(healthData);
+                } else {
+                    console.warn('Health check failed:', healthResponse.status);
+                    updateHealthStatus({ status: 'degraded', services: {} });
+                }
+
+                // Load files data with timeout
+                const filesResponse = await Promise.race([
+                    fetch(`${API_BASE}/files`),
+                    new Promise((_, reject) => setTimeout(() => reject(new Error('Files fetch timeout')), 10000))
+                ]);
+                
+                if (filesResponse.ok) {
+                    const filesData = await filesResponse.json();
+                    updateFilesStats(filesData);
+                    updateRecentFiles(filesData.files || []);
+                } else {
+                    console.warn('Files fetch failed:', filesResponse.status);
+                    updateFilesStats({ files: [] });
+                    updateRecentFiles([]);
+                }
+
+            } catch (error) {
+                console.error('Failed to load dashboard data:', error);
+                // Update UI with error state
+                updateHealthStatus({ status: 'error', services: {} });
+                updateFilesStats({ files: [] });
+                updateRecentFiles([]);
+            } finally {
+                isLoading = false;
+            }
+        }
+
+        function updateHealthStatus(healthData) {
+            // Update system status
+            const systemStatus = document.getElementById('systemStatus');
+            if (healthData.status === 'healthy') {
+                systemStatus.innerHTML = '<span class="text-green-600">Healthy</span>';
+            } else {
+                systemStatus.innerHTML = '<span class="text-yellow-600">Degraded</span>';
+            }
+
+            // Update individual services
+            updateServiceStatus('confidentialStatus', healthData.services?.confidentialModule);
+            updateServiceStatus('s3Status', healthData.services?.s3Connection);
+            updateServiceStatus('supabaseStatus', healthData.services?.supabaseConnection);
+            updateServiceStatus('nextcloudStatus', healthData.services?.nextcloudConnection);
+
+            // Update storage stats
+            document.getElementById('totalFiles').textContent = healthData.storage?.nextcloudFiles || '0';
+        }
+
+        function updateServiceStatus(elementId, isOnline) {
+            try {
+                const element = document.getElementById(elementId);
+                if (!element) {
+                    console.warn(`Element ${elementId} not found`);
+                    return;
+                }
+                
+                if (isOnline) {
+                    element.innerHTML = '<i data-lucide="check-circle" class="h-4 w-4 text-green-500 mr-2"></i><span class="text-green-600">Online</span>';
+                } else {
+                    element.innerHTML = '<i data-lucide="x-circle" class="h-4 w-4 text-red-500 mr-2"></i><span class="text-red-600">Offline</span>';
+                }
+                
+                // Only recreate icons for this specific element if needed
+                const icons = element.querySelectorAll('[data-lucide]');
+                icons.forEach(icon => {
+                    if (!icon.querySelector('svg')) {
+                        // Use the global createIcons method but limit to this element
+                        lucide.createIcons({ nameAttr: 'data-lucide', attrs: { class: icon.className }});
+                    }
+                });
+            } catch (error) {
+                console.error('Error updating service status:', error);
+            }
+        }
+
+        function updateFilesStats(filesData) {
+            try {
+                const files = Array.isArray(filesData.files) ? filesData.files : [];
+                
+                // Calculate total storage
+                let totalSize = 0;
+                let s3BackedUp = 0;
+
+                files.forEach(file => {
+                    if (file && typeof file === 'object') {
+                        totalSize += file.fileSize || 0;
+                        if (file.s3BackupStatus === 'completed') {
+                            s3BackedUp++;
+                        }
+                    }
+                });
+
+                // Update DOM elements safely
+                const storageElement = document.getElementById('storageUsed');
+                const s3Element = document.getElementById('s3BackedUp');
+                
+                if (storageElement) {
+                    storageElement.textContent = formatFileSize(totalSize);
+                }
+                if (s3Element) {
+                    s3Element.textContent = `${s3BackedUp}/${files.length}`;
+                }
+            } catch (error) {
+                console.error('Error updating files stats:', error);
+            }
+        }
+
+        function updateRecentFiles(files) {
+            try {
+                const tbody = document.getElementById('recentFilesBody');
+                if (!tbody) {
+                    console.warn('Recent files table body not found');
+                    return;
+                }
+                
+                tbody.innerHTML = '';
+
+                if (!Array.isArray(files) || files.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-gray-500">No files found</td></tr>';
+                    return;
+                }
+
+                // Show only the 10 most recent files
+                const recentFiles = files.slice(0, 10);
+
+                recentFiles.forEach(file => {
+                    if (file && typeof file === 'object') {
+                        const row = createFileRow(file);
+                        tbody.appendChild(row);
+                    }
+                });
+
+                // Only update icons for the table efficiently
+                const tableIcons = tbody.querySelectorAll('[data-lucide]:not(:has(svg))');
+                if (tableIcons.length > 0) {
+                    lucide.createIcons({ nameAttr: 'data-lucide' });
+                }
+            } catch (error) {
+                console.error('Error updating recent files:', error);
+            }
+        }
+
+        function createFileRow(file) {
+            const row = document.createElement('tr');
+            row.className = 'hover:bg-gray-50';
+
+            const formatDate = (dateString) => {
+                try {
+                    if (!dateString) return 'Unknown';
+                    return new Date(dateString).toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                } catch (error) {
+                    return 'Invalid Date';
+                }
+            };
+
+            const getStatusBadge = (status) => {
+                const classes = {
+                    'completed': 'bg-green-100 text-green-800',
+                    'pending': 'bg-yellow-100 text-yellow-800',
+                    'failed': 'bg-red-100 text-red-800'
+                };
+                const safeStatus = status || 'pending';
+                return `<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${classes[safeStatus] || 'bg-gray-100 text-gray-800'}">${safeStatus}</span>`;
+            };
+
+            const safeFilename = file.filename || 'Unknown File';
+            const safeStoredFilename = file.storedFilename || file.filename || '';
+
+            row.innerHTML = `
+                <td class="px-6 py-4 whitespace-nowrap">
+                    <div class="flex items-center">
+                        <i data-lucide="file" class="h-4 w-4 text-gray-400 mr-2"></i>
+                        <span class="text-sm font-medium text-gray-900">${safeFilename}</span>
+                    </div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    ${formatFileSize(file.fileSize)}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    ${formatDate(file.timestamp)}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                    ${getStatusBadge(file.s3BackupStatus)}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                    ${file.nextcloudExists ? 
+                        '<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Available</span>' : 
+                        '<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">Missing</span>'
+                    }
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    ${!file.nextcloudExists ? `
+                        <button onclick="restoreFile('${safeStoredFilename}')" class="text-green-600 hover:text-green-900" ${!safeStoredFilename ? 'disabled' : ''}>
+                            <i data-lucide="refresh-ccw" class="h-4 w-4 inline mr-1"></i>Restore
+                        </button>
+                    ` : `
+                        <span class="text-gray-400 text-sm">
+                            <i data-lucide="check-circle" class="h-4 w-4 inline mr-1"></i>Available
+                        </span>
+                    `}
+                </td>
+            `;
+
+            return row;
+        }
+
+        function formatFileSize(bytes) {
+            if (!bytes) return 'Unknown';
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(1024));
+            return Math.round(bytes / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        // Custom Alert function
+        function customAlert(message, title = 'Alert', type = 'info') {
+            return new Promise((resolve) => {
+                // For now, use console.log and toast for admin dashboard
+                console.log(`${title}: ${message}`);
+                // Could implement full modal later if needed
+                resolve(true);
+            });
+        }
+
+        async function restoreFile(storedFilename) {
+            try {
+                const response = await fetch(`${API_BASE}/restore/${storedFilename}`);
+                const result = await response.json();
+                
+                if (response.ok) {
+                    await customAlert(result.message, 'Restore Success', 'success');
+                    loadDashboardData(); // Refresh data
+                } else {
+                    await customAlert('Restore failed: ' + result.error, 'Restore Error', 'error');
+                }
+            } catch (error) {
+                await customAlert('Restore failed: ' + error.message, 'Restore Error', 'error');
+            }
+        }
+
+        // Event listeners
+        document.getElementById('refreshData').addEventListener('click', loadDashboardData);
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('Admin dashboard initializing...');
+            
+            // Initialize Lucide icons once
+            lucide.createIcons();
+            
+            // Load initial data
+            loadDashboardData();
+            
+            // Set up refresh interval with proper cleanup
+            let refreshInterval = setInterval(() => {
+                if (!isLoading) {
+                    console.log('Auto-refreshing dashboard data...');
+                    loadDashboardData();
+                }
+            }, 30000);
+            
+            // Clean up on page unload
+            window.addEventListener('beforeunload', () => {
+                if (refreshInterval) {
+                    clearInterval(refreshInterval);
+                    refreshInterval = null;
+                }
+            });
+            
+            // Clean up on page visibility change (when user switches tabs)
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) {
+                    // Pause updates when tab is not visible
+                    if (refreshInterval) {
+                        clearInterval(refreshInterval);
+                        refreshInterval = null;
+                    }
+                } else {
+                    // Resume updates when tab becomes visible
+                    if (!refreshInterval) {
+                        refreshInterval = setInterval(() => {
+                            if (!isLoading) {
+                                console.log('Auto-refreshing dashboard data...');
+                                loadDashboardData();
+                            }
+                        }, 30000);
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

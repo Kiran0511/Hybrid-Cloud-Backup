@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hybrid Cloud Backup</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        .file-drop-zone {
+            transition: all 0.3s ease;
+        }
+        .file-drop-zone.dragover {
+            border-color: #3B82F6;
+            background-color: #EFF6FF;
+        }
+        .upload-progress {
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <i data-lucide="shield-check" class="h-8 w-8 text-blue-600 mr-3"></i>
+                        <h1 class="text-xl font-bold text-gray-900">Hybrid Cloud Backup</h1>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="healthCheck" class="bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-md text-sm font-medium text-gray-700 flex items-center">
+                        <i data-lucide="activity" class="h-4 w-4 mr-2"></i>
+                        Health Check
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <!-- Health Status Banner -->
+        <div id="healthBanner" class="mb-6 hidden">
+            <div class="rounded-md bg-green-50 p-4 border border-green-200">
+                <div class="flex">
+                    <div class="flex-shrink-0">
+                        <i data-lucide="check-circle" class="h-5 w-5 text-green-400"></i>
+                    </div>
+                    <div class="ml-3">
+                        <h3 class="text-sm font-medium text-green-800">System Status</h3>
+                        <div class="mt-2 text-sm text-green-700">
+                            <p id="healthStatus">All services operational</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upload Section -->
+        <div class="bg-white shadow rounded-lg mb-6">
+            <div class="px-4 py-5 sm:p-6">
+                <h2 class="text-lg font-medium text-gray-900 mb-4 flex items-center">
+                    <i data-lucide="upload-cloud" class="h-5 w-5 mr-2 text-blue-600"></i>
+                    Upload Files
+                </h2>
+                
+                <!-- File Drop Zone -->
+                <div id="dropZone" class="file-drop-zone border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 cursor-pointer">
+                    <i data-lucide="cloud-upload" class="mx-auto h-12 w-12 text-gray-400 mb-4"></i>
+                    <div class="text-sm text-gray-600">
+                        <label for="fileInput" class="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500">
+                            <span>Upload a file</span>
+                            <input id="fileInput" name="file" type="file" class="sr-only" multiple>
+                        </label>
+                        <p class="pl-1 inline">or drag and drop</p>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">PNG, JPG, PDF, DOC up to 100MB</p>
+                </div>
+
+                <!-- Upload Progress -->
+                <div id="uploadProgress" class="mt-4 hidden">
+                    <div class="bg-gray-200 rounded-full h-2">
+                        <div id="progressBar" class="upload-progress bg-blue-600 h-2 rounded-full" style="width: 0%"></div>
+                    </div>
+                    <p id="uploadStatus" class="text-sm text-gray-600 mt-2">Uploading...</p>
+                </div>
+
+                <!-- Selected Files and Upload Button -->
+                <div id="selectedFilesSection" class="mt-4 hidden">
+                    <h3 class="text-sm font-medium text-gray-900 mb-2">Selected Files:</h3>
+                    <div id="selectedFilesList" class="space-y-2 mb-4">
+                        <!-- Selected files will appear here -->
+                    </div>
+                    <div class="flex space-x-3">
+                        <button id="uploadButton" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium flex items-center">
+                            <i data-lucide="upload" class="h-4 w-4 mr-2"></i>
+                            Upload Files
+                        </button>
+                        <button id="clearSelection" class="bg-gray-300 hover:bg-gray-400 text-gray-700 px-4 py-2 rounded-md text-sm font-medium">
+                            Clear Selection
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Files List Section -->
+        <div class="bg-white shadow rounded-lg">
+            <div class="px-4 py-5 sm:p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-medium text-gray-900 flex items-center">
+                        <i data-lucide="files" class="h-5 w-5 mr-2 text-blue-600"></i>
+                        Your Files
+                    </h2>
+                    <button id="refreshFiles" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium flex items-center">
+                        <i data-lucide="refresh-cw" class="h-4 w-4 mr-2"></i>
+                        Refresh
+                    </button>
+                </div>
+
+                <!-- Files Table -->
+                <div class="overflow-hidden shadow ring-1 ring-black ring-opacity-5 md:rounded-lg">
+                    <table class="min-w-full divide-y divide-gray-300">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">File Name</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Size</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Upload Date</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">S3 Status</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cloud Status</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="filesTableBody" class="bg-white divide-y divide-gray-200">
+                            <!-- Files will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Empty State -->
+                <div id="emptyState" class="text-center py-12">
+                    <i data-lucide="folder-open" class="mx-auto h-12 w-12 text-gray-400 mb-4"></i>
+                    <h3 class="text-sm font-medium text-gray-900 mb-2">No files uploaded yet</h3>
+                    <p class="text-sm text-gray-500">Upload your first file to get started with secure cloud backup.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Toast -->
+    <div id="successToast" class="fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-md shadow-lg hidden z-50">
+        <div class="flex items-center">
+            <i data-lucide="check-circle" class="h-5 w-5 mr-2"></i>
+            <span id="successMessage">Success!</span>
+        </div>
+    </div>
+
+    <!-- Error Toast -->
+    <div id="errorToast" class="fixed top-4 right-4 bg-red-500 text-white px-6 py-3 rounded-md shadow-lg hidden z-50">
+        <div class="flex items-center">
+            <i data-lucide="x-circle" class="h-5 w-5 mr-2"></i>
+            <span id="errorMessage">Error occurred!</span>
+        </div>
+    </div>
+
+    <!-- Loading Modal -->
+    <div id="loadingModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div class="mt-3 text-center">
+                <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-blue-100 mb-4">
+                    <i data-lucide="loader" class="h-6 w-6 text-blue-600 animate-spin"></i>
+                </div>
+                <h3 class="text-lg leading-6 font-medium text-gray-900">Processing</h3>
+                <div class="mt-2 px-7 py-3">
+                    <p class="text-sm text-gray-500" id="loadingMessage">Please wait while we process your request...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Alert Modal -->
+    <div id="alertModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div class="mt-3 text-center">
+                <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full mb-4" id="alertIcon">
+                    <i data-lucide="info" class="h-6 w-6"></i>
+                </div>
+                <h3 class="text-lg leading-6 font-medium text-gray-900" id="alertTitle">Alert</h3>
+                <div class="mt-2 px-7 py-3">
+                    <p class="text-sm text-gray-500" id="alertMessage">Alert message</p>
+                </div>
+                <div class="flex justify-center mt-4">
+                    <button id="alertOkButton" class="px-4 py-2 bg-blue-600 text-white text-base font-medium rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300">
+                        OK
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirmModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div class="mt-3 text-center">
+                <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-yellow-100 mb-4">
+                    <i data-lucide="help-circle" class="h-6 w-6 text-yellow-600"></i>
+                </div>
+                <h3 class="text-lg leading-6 font-medium text-gray-900" id="confirmTitle">Confirm Action</h3>
+                <div class="mt-2 px-7 py-3">
+                    <p class="text-sm text-gray-500" id="confirmMessage">Are you sure?</p>
+                </div>
+                <div class="flex justify-center space-x-3 mt-4">
+                    <button id="confirmCancelButton" class="px-4 py-2 bg-gray-300 text-gray-700 text-base font-medium rounded-md shadow-sm hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300">
+                        Cancel
+                    </button>
+                    <button id="confirmOkButton" class="px-4 py-2 bg-blue-600 text-white text-base font-medium rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300">
+                        Confirm
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // API Base URL
+        const API_BASE = 'http://localhost:3000';
+
+        // DOM Elements
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const uploadProgress = document.getElementById('uploadProgress');
+        const progressBar = document.getElementById('progressBar');
+        const uploadStatus = document.getElementById('uploadStatus');
+        const filesTableBody = document.getElementById('filesTableBody');
+        const emptyState = document.getElementById('emptyState');
+        const healthCheck = document.getElementById('healthCheck');
+        const refreshFiles = document.getElementById('refreshFiles');
+        const healthBanner = document.getElementById('healthBanner');
+        const healthStatus = document.getElementById('healthStatus');
+        const selectedFilesSection = document.getElementById('selectedFilesSection');
+        const selectedFilesList = document.getElementById('selectedFilesList');
+        const uploadButton = document.getElementById('uploadButton');
+        const clearSelection = document.getElementById('clearSelection');
+
+        // Global variables
+        let selectedFiles = [];
+
+        // Toast functions
+        function showToast(type, message) {
+            const toast = document.getElementById(type + 'Toast');
+            const messageElement = document.getElementById(type + 'Message');
+            messageElement.textContent = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        function showLoading(message = 'Processing...') {
+            document.getElementById('loadingMessage').textContent = message;
+            document.getElementById('loadingModal').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingModal').classList.add('hidden');
+        }
+
+        // Custom Alert function
+        function customAlert(message, title = 'Alert', type = 'info') {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('alertModal');
+                const titleElement = document.getElementById('alertTitle');
+                const messageElement = document.getElementById('alertMessage');
+                const iconElement = document.getElementById('alertIcon');
+                const okButton = document.getElementById('alertOkButton');
+
+                titleElement.textContent = title;
+                messageElement.textContent = message;
+
+                // Set icon and color based on type
+                let iconClass = 'bg-blue-100';
+                let iconName = 'info';
+                let iconColor = 'text-blue-600';
+
+                switch (type) {
+                    case 'success':
+                        iconClass = 'bg-green-100';
+                        iconName = 'check-circle';
+                        iconColor = 'text-green-600';
+                        break;
+                    case 'error':
+                        iconClass = 'bg-red-100';
+                        iconName = 'x-circle';
+                        iconColor = 'text-red-600';
+                        break;
+                    case 'warning':
+                        iconClass = 'bg-yellow-100';
+                        iconName = 'alert-triangle';
+                        iconColor = 'text-yellow-600';
+                        break;
+                    default:
+                        iconClass = 'bg-blue-100';
+                        iconName = 'info';
+                        iconColor = 'text-blue-600';
+                }
+
+                iconElement.className = `mx-auto flex items-center justify-center h-12 w-12 rounded-full mb-4 ${iconClass}`;
+                iconElement.innerHTML = `<i data-lucide="${iconName}" class="h-6 w-6 ${iconColor}"></i>`;
+
+                // Handle OK button click
+                const handleOk = () => {
+                    modal.classList.add('hidden');
+                    okButton.removeEventListener('click', handleOk);
+                    resolve(true);
+                };
+
+                okButton.addEventListener('click', handleOk);
+                modal.classList.remove('hidden');
+                lucide.createIcons();
+            });
+        }
+
+        // Custom Confirm function
+        function customConfirm(message, title = 'Confirm Action') {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('confirmModal');
+                const titleElement = document.getElementById('confirmTitle');
+                const messageElement = document.getElementById('confirmMessage');
+                const okButton = document.getElementById('confirmOkButton');
+                const cancelButton = document.getElementById('confirmCancelButton');
+
+                titleElement.textContent = title;
+                messageElement.textContent = message;
+
+                // Handle button clicks
+                const handleOk = () => {
+                    modal.classList.add('hidden');
+                    okButton.removeEventListener('click', handleOk);
+                    cancelButton.removeEventListener('click', handleCancel);
+                    resolve(true);
+                };
+
+                const handleCancel = () => {
+                    modal.classList.add('hidden');
+                    okButton.removeEventListener('click', handleOk);
+                    cancelButton.removeEventListener('click', handleCancel);
+                    resolve(false);
+                };
+
+                okButton.addEventListener('click', handleOk);
+                cancelButton.addEventListener('click', handleCancel);
+                modal.classList.remove('hidden');
+                lucide.createIcons();
+            });
+        }
+
+        // File upload handlers
+        dropZone.addEventListener('click', (e) => {
+            // Don't open file dialog if selected files section is visible or if clicking on interactive elements
+            if (!selectedFilesSection.classList.contains('hidden') || 
+                e.target.closest('button') || 
+                e.target.closest('#selectedFilesSection') ||
+                e.target.closest('label')) {
+                return;
+            }
+            fileInput.click();
+        });
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileSelection(files);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelection(e.target.files);
+            }
+        });
+
+        // Handle file selection (show files for confirmation before upload)
+        function handleFileSelection(files) {
+            selectedFiles = Array.from(files);
+            displaySelectedFiles();
+            selectedFilesSection.classList.remove('hidden');
+        }
+
+        // Display selected files
+        function displaySelectedFiles() {
+            selectedFilesList.innerHTML = '';
+            selectedFiles.forEach((file, index) => {
+                const fileItem = document.createElement('div');
+                fileItem.className = 'flex items-center justify-between bg-gray-50 p-3 rounded-md';
+                
+                const formatFileSize = (bytes) => {
+                    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                    const i = Math.floor(Math.log(bytes) / Math.log(1024));
+                    return Math.round(bytes / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i];
+                };
+
+                fileItem.innerHTML = `
+                    <div class="flex items-center">
+                        <i data-lucide="file" class="h-4 w-4 text-gray-400 mr-2"></i>
+                        <div>
+                            <p class="text-sm font-medium text-gray-900">${file.name}</p>
+                            <p class="text-xs text-gray-500">${formatFileSize(file.size)}</p>
+                        </div>
+                    </div>
+                    <button onclick="removeSelectedFile(${index}, event)" class="text-red-500 hover:text-red-700">
+                        <i data-lucide="x" class="h-4 w-4"></i>
+                    </button>
+                `;
+                selectedFilesList.appendChild(fileItem);
+            });
+            lucide.createIcons();
+        }
+
+        // Remove file from selection
+        function removeSelectedFile(index, event) {
+            if (event) {
+                event.stopPropagation(); // Prevent event bubbling to dropZone
+            }
+            selectedFiles.splice(index, 1);
+            if (selectedFiles.length === 0) {
+                selectedFilesSection.classList.add('hidden');
+                fileInput.value = '';
+            } else {
+                displaySelectedFiles();
+            }
+        }
+
+        // Clear all selected files
+        clearSelection.addEventListener('click', (e) => {
+            e.stopPropagation(); // Prevent event bubbling to dropZone
+            selectedFiles = [];
+            selectedFilesSection.classList.add('hidden');
+            fileInput.value = '';
+        });
+
+        // Upload button click handler
+        uploadButton.addEventListener('click', (e) => {
+            e.stopPropagation(); // Prevent event bubbling to dropZone
+            if (selectedFiles.length > 0) {
+                uploadSelectedFiles();
+            }
+        });
+
+        // Upload selected files
+        async function uploadSelectedFiles() {
+            selectedFilesSection.classList.add('hidden');
+            
+            for (let i = 0; i < selectedFiles.length; i++) {
+                const file = selectedFiles[i];
+                await uploadFile(file, i + 1, selectedFiles.length);
+            }
+            
+            // Clear selection after upload
+            selectedFiles = [];
+            fileInput.value = '';
+        }
+
+        // Upload file function
+        async function uploadFile(file, currentFile = 1, totalFiles = 1) {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            uploadProgress.classList.remove('hidden');
+            progressBar.style.width = '0%';
+            
+            if (totalFiles > 1) {
+                uploadStatus.textContent = `Uploading ${file.name} (${currentFile}/${totalFiles})...`;
+            } else {
+                uploadStatus.textContent = `Uploading ${file.name}...`;
+            }
+
+            try {
+                // Simulate progress
+                let progress = 0;
+                const progressInterval = setInterval(() => {
+                    progress += Math.random() * 30;
+                    if (progress > 90) progress = 90;
+                    progressBar.style.width = progress + '%';
+                }, 200);
+
+                const response = await fetch(`${API_BASE}/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                clearInterval(progressInterval);
+                progressBar.style.width = '100%';
+
+                if (response.ok) {
+                    const result = await response.json();
+                    if (totalFiles > 1) {
+                        uploadStatus.textContent = `File ${currentFile}/${totalFiles} uploaded successfully!`;
+                    } else {
+                        uploadStatus.textContent = 'Upload completed successfully!';
+                    }
+                    showToast('success', `File "${result.originalFileName}" uploaded successfully!`);
+                    
+                    // If this is the last file, hide progress and refresh list
+                    if (currentFile === totalFiles) {
+                        setTimeout(() => {
+                            uploadProgress.classList.add('hidden');
+                            loadFiles(); // Refresh file list
+                        }, 1000);
+                    }
+                } else {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Upload failed');
+                }
+            } catch (error) {
+                uploadProgress.classList.add('hidden');
+                showToast('error', `Upload failed for ${file.name}: ${error.message}`);
+            }
+        }
+
+        // Load files function
+        async function loadFiles() {
+            try {
+                showLoading('Loading files...');
+                const response = await fetch(`${API_BASE}/files`);
+                const data = await response.json();
+
+                filesTableBody.innerHTML = '';
+
+                if (data.files && data.files.length > 0) {
+                    emptyState.style.display = 'none';
+                    data.files.forEach(file => {
+                        const row = createFileRow(file);
+                        filesTableBody.appendChild(row);
+                    });
+                } else {
+                    emptyState.style.display = 'block';
+                }
+            } catch (error) {
+                showToast('error', `Failed to load files: ${error.message}`);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Create file row
+        function createFileRow(file) {
+            const row = document.createElement('tr');
+            row.className = 'hover:bg-gray-50';
+
+            const formatFileSize = (bytes) => {
+                if (!bytes) return 'Unknown';
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(1024));
+                return Math.round(bytes / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i];
+            };
+
+            const formatDate = (dateString) => {
+                return new Date(dateString).toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            };
+
+            const getStatusBadge = (status) => {
+                const classes = {
+                    'completed': 'bg-green-100 text-green-800',
+                    'pending': 'bg-yellow-100 text-yellow-800',
+                    'failed': 'bg-red-100 text-red-800'
+                };
+                return `<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${classes[status] || 'bg-gray-100 text-gray-800'}">${status}</span>`;
+            };
+
+            row.innerHTML = `
+                <td class="px-6 py-4 whitespace-nowrap">
+                    <div class="flex items-center">
+                        <i data-lucide="file" class="h-4 w-4 text-gray-400 mr-2"></i>
+                        <span class="text-sm font-medium text-gray-900">${file.filename}</span>
+                    </div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    ${formatFileSize(file.fileSize)}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    ${formatDate(file.timestamp)}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                    ${getStatusBadge(file.s3BackupStatus)}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                    ${file.nextcloudExists ? 
+                        '<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Available</span>' : 
+                        '<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">Missing</span>'
+                    }
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    <button onclick="downloadFile('${file.storedFilename}', '${file.filename}')" class="text-blue-600 hover:text-blue-900 mr-3">
+                        <i data-lucide="download" class="h-4 w-4 inline mr-1"></i>Download
+                    </button>
+                    ${!file.nextcloudExists ? `
+                        <button onclick="restoreFile('${file.storedFilename}')" class="text-green-600 hover:text-green-900">
+                            <i data-lucide="refresh-ccw" class="h-4 w-4 inline mr-1"></i>Restore
+                        </button>
+                    ` : ''}
+                </td>
+            `;
+
+            return row;
+        }
+
+        // Download file function
+        async function downloadFile(storedFilename, originalFilename) {
+            try {
+                showLoading(`Checking file availability...`);
+                const response = await fetch(`${API_BASE}/download/${storedFilename}`);
+                
+                if (response.ok) {
+                    hideLoading();
+                    showLoading(`Downloading ${originalFilename}...`);
+                    
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = originalFilename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                    showToast('success', `File "${originalFilename}" downloaded successfully!`);
+                } else {
+                    const error = await response.json();
+                    
+                    // Handle specific case where file needs to be restored first
+                    if (error.action_required === 'restore_first') {
+                        hideLoading();
+                        
+                        // Show a confirmation dialog for restoration
+                        const restoreConfirm = await customConfirm(
+                            `File "${error.displayName}" is not available in private cloud storage.\n\nWould you like to restore it from the public cloud backup first?`,
+                            'File Not Available'
+                        );
+                        
+                        if (restoreConfirm) {
+                            await restoreAndDownload(storedFilename, originalFilename);
+                        } else {
+                            showToast('error', 'Download cancelled. File needs to be restored first.');
+                        }
+                    } else {
+                        throw new Error(error.error || error.message || 'Download failed');
+                    }
+                }
+            } catch (error) {
+                showToast('error', `Download failed: ${error.message}`);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Function to restore file and then download
+        async function restoreAndDownload(storedFilename, originalFilename) {
+            try {
+                showLoading(`Restoring ${originalFilename} from public cloud...`);
+                
+                // First restore the file
+                const restoreResponse = await fetch(`${API_BASE}/restore/${storedFilename}`);
+                const restoreResult = await restoreResponse.json();
+                
+                if (restoreResponse.ok) {
+                    showToast('success', `File "${originalFilename}" restored successfully!`);
+                    
+                    // Now proceed with download
+                    hideLoading();
+                    showLoading(`Downloading ${originalFilename}...`);
+                    
+                    const downloadResponse = await fetch(`${API_BASE}/download/${storedFilename}`);
+                    
+                    if (downloadResponse.ok) {
+                        const blob = await downloadResponse.blob();
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = originalFilename;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        window.URL.revokeObjectURL(url);
+                        showToast('success', `File "${originalFilename}" downloaded successfully!`);
+                        
+                        // Refresh the files list to update status
+                        loadFiles();
+                    } else {
+                        const downloadError = await downloadResponse.json();
+                        throw new Error(downloadError.error || 'Download failed after restoration');
+                    }
+                } else {
+                    throw new Error(restoreResult.error || 'Restoration failed');
+                }
+            } catch (error) {
+                showToast('error', `Restore and download failed: ${error.message}`);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Restore file function
+        async function restoreFile(storedFilename) {
+            try {
+                showLoading(`Restoring ${storedFilename}...`);
+                const response = await fetch(`${API_BASE}/restore/${storedFilename}`);
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showToast('success', result.message);
+                    // Refresh the files list to update the cloud status
+                    loadFiles();
+                } else {
+                    throw new Error(result.error || 'Restore failed');
+                }
+            } catch (error) {
+                showToast('error', `Restore failed: ${error.message}`);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Health check function
+        async function checkHealth() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                
+                if (data.status === 'healthy') {
+                    healthBanner.className = 'mb-6 rounded-md bg-green-50 p-4 border border-green-200';
+                    healthStatus.textContent = `All services operational • Files: ${data.storage.nextcloudFiles} • Nextcloud: ${data.services.nextcloudConnection ? 'Connected' : 'Disconnected'} • S3: ${data.services.s3Connection ? 'Connected' : 'Disconnected'}`;
+                } else {
+                    healthBanner.className = 'mb-6 rounded-md bg-yellow-50 p-4 border border-yellow-200';
+                    healthStatus.textContent = 'Some services may be degraded';
+                }
+                
+                healthBanner.classList.remove('hidden');
+                setTimeout(() => {
+                    healthBanner.classList.add('hidden');
+                }, 5000);
+            } catch (error) {
+                showToast('error', `Health check failed: ${error.message}`);
+            }
+        }
+
+        // Event listeners
+        healthCheck.addEventListener('click', checkHealth);
+        refreshFiles.addEventListener('click', loadFiles);
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFiles();
+            lucide.createIcons();
+        });
+
+        // Re-initialize icons after dynamic content
+        function reinitializeIcons() {
+            lucide.createIcons();
+        }
+
+        // Call this after loading files
+        const originalLoadFiles = loadFiles;
+        loadFiles = async function() {
+            await originalLoadFiles();
+            reinitializeIcons();
+        }
+    </script>
+</body>
+</html>

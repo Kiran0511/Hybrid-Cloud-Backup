@@ -1,0 +1,117 @@
+{
+  "info": {
+    "name": "Hybrid Cloud Backup API",
+    "description": "Complete test collection for the Hybrid Cloud Backup system with encryption, S3 backup, and restore functionality",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/health",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["health"]
+        },
+        "description": "Check system health and service status"
+      }
+    },
+    {
+      "name": "Upload File",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": "",
+              "description": "Select a file to upload"
+            }
+          ]
+        },
+        "url": {
+          "raw": "http://localhost:3000/upload",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["upload"]
+        },
+        "description": "Upload a file with hybrid encryption and S3 backup"
+      }
+    },
+    {
+      "name": "List Files",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/files",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["files"]
+        },
+        "description": "List all uploaded files with metadata"
+      }
+    },
+    {
+      "name": "Download File",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/download/{{storedFilename}}",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["download", "{{storedFilename}}"]
+        },
+        "description": "Download and decrypt a file. Replace {{storedFilename}} with actual stored filename from List Files response"
+      }
+    },
+    {
+      "name": "Restore File from S3",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/restore/{{storedFilename}}",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["restore", "{{storedFilename}}"]
+        },
+        "description": "Restore a file from S3 backup if missing from private cloud"
+      }
+    },
+    {
+      "name": "Test Download Non-existent File",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/download/nonexistent_file.pdf",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["download", "nonexistent_file.pdf"]
+        },
+        "description": "Test error handling for non-existent files"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "storedFilename",
+      "value": "",
+      "description": "The timestamped filename returned from upload or list files"
+    }
+  ]
+}
